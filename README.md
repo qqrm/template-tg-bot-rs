@@ -23,6 +23,9 @@ both gates, keep the branch up to date, and enable native auto-merge.
 - Verified release-binary setup action (`.github/actions/setup-release-binary`)
 - Scheduled bot runner (`.github/workflows/run-bot.yml`)
 - Keepalive workflow to maintain repository activity (`.github/workflows/keepalive.yml`)
+- Optional Git-backed state store module (`src/state_store.rs`, cargo feature
+  `state`): bot state as JSON on a dedicated state branch, written by
+  append-only checkpoint commits
 
 ## Release and runtime model
 
@@ -53,13 +56,17 @@ version unchanged unless you deliberately change the protocol.
 2. Add required secrets used by your bot (for example `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 3. Implement bot logic in `src/main.rs`.
 4. Adjust cron in `run-bot.yml`.
+5. If the bot needs persistent state, enable the `state` feature
+   (`cargo build --release --locked --features state`) and follow the State
+   Persistence section in `AGENTS.md`: state branch conventions and the
+   required `contents: write` permission for the writing workflow. Bots
+   without persistent state keep the default feature set.
 
 ## Local Commands
 - `cargo fmt --all -- --check`
 - `cargo check --locked --tests --benches`
 - `cargo clippy --locked --all-targets --all-features -- -D warnings`
-- `cargo nextest run --locked --no-tests=pass` (empty scaffold only; remove the
-  zero-test exception from CI and local commands when implementing bot behavior)
+- `cargo nextest run --locked --all-features`
 - `cargo audit`
 - `cargo deny check advisories bans sources`
 - `cargo machete`

@@ -4,9 +4,18 @@ version = "0.1.0"
 edition = "2024"
 default-run = "rust-serverless-bot-template"
 
+[features]
+# Optional Git-backed state persistence ("State Persistence via Git" in
+# AGENTS.md). Off by default, so the credential-free placeholder keeps the
+# default build dependency-light.
+state = ["dep:base64", "dep:rustls", "dep:ureq"]
+
 [dependencies]
 anyhow = "1.0"
 serde_json = "1"
+base64 = { version = "0.23", optional = true }
+rustls = { version = "0.23", default-features = false, features = ["logging", "ring", "std", "tls12"], optional = true }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"], optional = true }
 
 [dev-dependencies]
 tempfile = "3"
