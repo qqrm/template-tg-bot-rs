@@ -63,3 +63,28 @@ References: [Proptest](https://proptest-rs.github.io/proptest/intro.html),
 [Rust Fuzz Book](https://rust-fuzz.github.io/book/cargo-fuzz.html),
 [Miri](https://github.com/rust-lang/miri), [Loom](https://github.com/tokio-rs/loom),
 [Kani results](https://model-checking.github.io/kani/verification-results.html).
+
+## State Persistence via Git (Default Approach)
+
+Persist bot runtime state in Git itself: a dedicated state branch is the small
+filesystem/database. No external state storage by default.
+
+- Keep runtime state on a dedicated long-lived `delivery-state` branch,
+  separated from code. State files are JSON at stable paths (single-file state
+  such as `state.json`; larger or archived payloads under `data/`). Never store
+  code there.
+- Writes are performed by GitHub Actions only: each run reads the branch head,
+  applies its changes, and appends one checkpoint commit with a stable message
+  (for example, `Checkpoint delivery progress`) using the GitHub Contents API
+  or a normal `git commit` on the state branch. Append commits only; never
+  rewrite the state branch history. On divergence, re-read the head, re-apply,
+  and commit again.
+- Commit history of the state branch is the delivery/run audit log.
+- Never merge the state branch into `main` and never merge `main` into it; the
+  histories are unrelated by design. Delete the branch only for a deliberate
+  state reset, then re-provision it with an initial empty state commit (for
+  example, `{"version": 1}`).
+- Keep `delivery-state` unprotected. The baseline protection on `main` (force
+  pushes and deletion blocked, admins included) must never be extended to state
+  branches: required checks would block bot checkpoint pushes and break
+  delivery.
