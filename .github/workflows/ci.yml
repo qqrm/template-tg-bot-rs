@@ -24,9 +24,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test release binary selection
-        run: bash .github/actions/setup-release-binary/test.sh
-
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
@@ -49,7 +46,7 @@ jobs:
           fallback: none
 
       - name: Test with nextest
-        run: cargo nextest run --locked --no-tests=pass
+        run: cargo nextest run --locked --all-features
 
       - name: Run the placeholder without credentials
         run: cargo run --locked

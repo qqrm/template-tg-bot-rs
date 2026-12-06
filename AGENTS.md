@@ -9,17 +9,19 @@
 - `cargo fmt --all -- --check`
 - `cargo check --locked --tests --benches`
 - `cargo clippy --locked --all-targets --all-features -- -D warnings`
-- `cargo nextest run --locked --no-tests=pass` (empty scaffold only)
+- `cargo nextest run --locked --all-features`
 
 ## Workflow Rules
 - Never bypass failing checks on `main`.
 - Keep secrets only in GitHub Actions secrets.
 
 ## Test Design and Evidence
-- The current application is a credential-free placeholder with no application
-  tests. Its successful run is a scaffold smoke check. When adding bot behavior,
-  add behavioral tests and remove `--no-tests=pass` from both CI and these commands.
-  Zero selected tests must then fail the required test job.
+- The default build stays a credential-free placeholder; its successful run is
+  a scaffold smoke check. The optional `state` module (`src/state_store.rs`)
+  ships behavioral tests on a scripted fake transport: request shapes,
+  response parsing, and conflict retry logic. Any behavioral addition keeps
+  real tests selected in CI: zero selected tests must fail the required test
+  job.
 - Start from observable contracts: request/response handling, message contents,
   duplicate delivery, retry limits, and persisted state. Derive expected results
   independently of the production implementation and test the real entry points.
@@ -64,10 +66,21 @@ References: [Proptest](https://proptest-rs.github.io/proptest/intro.html),
 [Miri](https://github.com/rust-lang/miri), [Loom](https://github.com/tokio-rs/loom),
 [Kani results](https://model-checking.github.io/kani/verification-results.html).
 
-## State Persistence via Git (Default Approach)
+## State Persistence via Git (Optional `state` Feature)
 
 Persist bot runtime state in Git itself: a dedicated state branch is the small
 filesystem/database. No external state storage by default.
+
+The mechanism is implemented: the optional `state` cargo feature (off by
+default, so the default build stays credential-free and dependency-light)
+enables the `state_store` module (`src/state_store.rs`). It reads,
+checkpoints, and compare-and-swap updates one JSON document on the state
+branch through the GitHub Contents API, re-reads and re-applies within a
+bounded retry budget when concurrent checkpoints collide (409), and provides
+`ensure_branch` for (re)provisioning from `{"version": 1}`. A workflow that
+writes state must run with `permissions: contents: write` and pass
+`GITHUB_TOKEN` to the process; the module reads configuration from
+`GITHUB_REPOSITORY`, `GITHUB_TOKEN`, and optional `STATE_BRANCH`/`STATE_PATH`.
 
 - Keep runtime state on a dedicated long-lived `delivery-state` branch,
   separated from code. State files are JSON at stable paths (single-file state
