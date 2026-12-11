@@ -30,3 +30,16 @@ updates:
       security:
         applies-to: "security-updates"
         patterns: ["*"]
+
+  # The template ships the Rust toolchain policy disabled. A project that wants
+  # automatic Rust upgrades removes open-pull-requests-limit (or raises it).
+  - package-ecosystem: "rust-toolchain"
+    directory: "/"
+    open-pull-requests-limit: 0
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "12:00"
+      timezone: "Europe/Moscow"
+    cooldown:
+      default-days: 7
