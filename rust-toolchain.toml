@@ -1,3 +1,4 @@
 [toolchain]
-channel = "stable"
+# Pin the channel so Dependabot can bump it; "stable" is not a version.
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]
